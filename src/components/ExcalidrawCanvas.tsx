@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
+import { useCallback, useMemo } from "react";
 
 import type { DrawingScene } from "@/lib/drawings/types";
 
@@ -23,6 +24,8 @@ type ExcalidrawComponentProps = {
   };
 };
 
+const emptyCollaborators = new Map();
+
 const Excalidraw = dynamic(
   async () => {
     const excalidrawModule = await import("@excalidraw/excalidraw");
@@ -38,6 +41,12 @@ const Excalidraw = dynamic(
   },
 );
 
+const readOnlyUIOptions = {
+  canvasActions: {
+    loadScene: false,
+  },
+};
+
 type ExcalidrawCanvasProps = {
   initialData: DrawingScene;
   readOnly?: boolean;
@@ -45,38 +54,36 @@ type ExcalidrawCanvasProps = {
 };
 
 export function ExcalidrawCanvas({ initialData, readOnly = false, onChange }: ExcalidrawCanvasProps) {
+  const excalidrawInitialData = useMemo(
+    () => ({
+      elements: initialData.elements,
+      appState: {
+        ...initialData.appState,
+        collaborators: emptyCollaborators,
+        viewModeEnabled: readOnly ? true : initialData.appState.viewModeEnabled,
+      },
+      files: initialData.files,
+    }),
+    [initialData, readOnly],
+  );
+
+  const handleChange = useCallback(
+    (elements: readonly unknown[], appState: Record<string, unknown>, files: Record<string, unknown>) => {
+      onChange?.({
+        elements: [...elements],
+        appState,
+        files,
+      });
+    },
+    [onChange],
+  );
+
   return (
     <div className="canvas-shell">
       <Excalidraw
-        initialData={{
-          elements: initialData.elements,
-          appState: {
-            ...initialData.appState,
-            collaborators: new Map(),
-            viewModeEnabled: readOnly ? true : initialData.appState.viewModeEnabled,
-          },
-          files: initialData.files,
-        }}
-        onChange={
-          readOnly
-            ? undefined
-            : (elements, appState, files) => {
-                onChange?.({
-                  elements: [...elements],
-                  appState,
-                  files,
-                });
-              }
-        }
-        UIOptions={
-          readOnly
-            ? {
-                canvasActions: {
-                  loadScene: false,
-                },
-              }
-            : undefined
-        }
+        initialData={excalidrawInitialData}
+        onChange={readOnly ? undefined : handleChange}
+        UIOptions={readOnly ? readOnlyUIOptions : undefined}
       />
     </div>
   );

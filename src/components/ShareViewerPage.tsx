@@ -75,7 +75,7 @@ export function ShareViewerPage({ params }: ShareViewerPageProps) {
             <p>{error}</p>
           </div>
         ) : scene ? (
-          <ExcalidrawCanvas initialData={scene} readOnly />
+          <ExcalidrawCanvas key={drawing?.id ?? token} initialData={scene} readOnly />
         ) : (
           <div className="canvas-loading">
             <div className="spinner" aria-label="Loading shared drawing" />
@@ -85,4 +85,3 @@ export function ShareViewerPage({ params }: ShareViewerPageProps) {
     </main>
   );
 }
-

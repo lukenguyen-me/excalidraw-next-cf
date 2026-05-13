@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Check, Loader2, Share2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ExcalidrawCanvas } from "@/components/ExcalidrawCanvas";
 import { ShareDialog } from "@/components/ShareDialog";
@@ -112,10 +112,9 @@ export function EditorPage({ params }: EditorPageProps) {
     }
   }
 
-  function handleSceneChange(nextScene: DrawingScene) {
-    setScene(nextScene);
+  const handleSceneChange = useCallback((nextScene: DrawingScene) => {
     autosaveRef.current?.schedule(nextScene);
-  }
+  }, []);
 
   return (
     <main className="editor-page">
@@ -171,7 +170,7 @@ export function EditorPage({ params }: EditorPageProps) {
 
       <section className="editor-canvas">
         {scene ? (
-          <ExcalidrawCanvas initialData={scene} onChange={handleSceneChange} />
+          <ExcalidrawCanvas key={id} initialData={scene} onChange={handleSceneChange} />
         ) : (
           <div className="canvas-loading">
             <div className="spinner" aria-label="Loading drawing" />
@@ -199,4 +198,3 @@ export function EditorPage({ params }: EditorPageProps) {
     </main>
   );
 }
-
