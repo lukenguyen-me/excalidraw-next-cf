@@ -1,5 +1,7 @@
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-pool-workers";
 import { defineConfig } from "vitest/config";
+
+const d1Migrations = await readD1Migrations("./migrations");
 
 export default defineConfig({
   plugins: [
@@ -10,5 +12,8 @@ export default defineConfig({
   ],
   test: {
     include: ["src/**/*.test.ts"],
+    provide: {
+      d1Migrations: JSON.stringify(d1Migrations),
+    },
   },
 });
