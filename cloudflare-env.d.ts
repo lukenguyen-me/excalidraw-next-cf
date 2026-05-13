@@ -6,6 +6,7 @@ declare namespace Cloudflare {
 		NEXT_INC_CACHE_R2_BUCKET: R2Bucket;
 		SCENES_BUCKET: R2Bucket;
 		DB: D1Database;
+		ACCESS_KEY: string;
 		IMAGES: ImagesBinding;
 		ASSETS: Fetcher;
 		NEXTJS_ENV: string;
@@ -17,7 +18,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "NEXTJS_ENV">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "NEXTJS_ENV" | "ACCESS_KEY">> {}
 }
 
 // Begin runtime types

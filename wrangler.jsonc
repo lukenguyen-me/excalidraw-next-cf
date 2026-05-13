@@ -19,6 +19,9 @@
 			"service": "excalidraw-next-cf"
 		}
 	],
+	"vars": {
+		"ACCESS_KEY": "dev-access-key"
+	},
 	"r2_buckets": [
 		// Use R2 incremental cache
 		// See https://opennext.js.org/cloudflare/caching

@@ -6,8 +6,29 @@ export type CreateDrawingStorageInput = Omit<DrawingMetadata, "r2_key" | "data_b
   scene_json: string;
 };
 
+export type FullDrawing = Omit<DrawingMetadata, "r2_key" | "data_bytes" | "slug"> & {
+  data: unknown;
+};
+
+export type UpdateDrawingStorageInput = {
+  name?: string;
+  scene_json?: string;
+  updated_at: string;
+};
+
 function byteLength(value: string): number {
   return new TextEncoder().encode(value).byteLength;
+}
+
+function withData(metadata: DrawingMetadata, sceneJson: string): FullDrawing {
+  return {
+    id: metadata.id,
+    name: metadata.name,
+    data: JSON.parse(sceneJson) as unknown,
+    share_token: metadata.share_token,
+    created_at: metadata.created_at,
+    updated_at: metadata.updated_at,
+  };
 }
 
 export function createDrawingStorage(db: D1Database, bucket: R2Bucket) {
@@ -37,6 +58,74 @@ export function createDrawingStorage(db: D1Database, bucket: R2Bucket) {
         await bucket.delete(sceneKey(input.id)).catch(() => undefined);
         throw error;
       }
+    },
+
+    async get(id: string): Promise<FullDrawing | null> {
+      const record = await metadata.findById(id);
+
+      if (!record) {
+        return null;
+      }
+
+      const sceneJson = await scenes.get(id);
+
+      if (sceneJson === null) {
+        throw new Error(`Scene JSON is missing for drawing ${id}`);
+      }
+
+      return withData(record, sceneJson);
+    },
+
+    async getByShareToken(shareToken: string): Promise<FullDrawing | null> {
+      const record = await metadata.findByShareToken(shareToken);
+
+      if (!record) {
+        return null;
+      }
+
+      const sceneJson = await scenes.get(record.id);
+
+      if (sceneJson === null) {
+        throw new Error(`Scene JSON is missing for drawing ${record.id}`);
+      }
+
+      return withData(record, sceneJson);
+    },
+
+    async update(id: string, input: UpdateDrawingStorageInput): Promise<FullDrawing | null> {
+      const existing = await metadata.findById(id);
+
+      if (!existing) {
+        return null;
+      }
+
+      const update: Parameters<typeof metadata.update>[1] = {
+        updated_at: input.updated_at,
+      };
+
+      if (input.name !== undefined) {
+        update.name = input.name;
+      }
+
+      if (input.scene_json !== undefined) {
+        await scenes.put(id, input.scene_json);
+        update.r2_key = sceneKey(id);
+        update.data_bytes = byteLength(input.scene_json);
+      }
+
+      const updated = await metadata.update(id, update);
+
+      if (!updated) {
+        return null;
+      }
+
+      const sceneJson = input.scene_json ?? (await scenes.get(id));
+
+      if (sceneJson === null) {
+        throw new Error(`Scene JSON is missing for drawing ${id}`);
+      }
+
+      return withData(updated, sceneJson);
     },
 
     async delete(id: string): Promise<boolean> {
