@@ -1,7 +1,5 @@
 import { errorJson, getApiContext, json, type RouteContext, validateUuid } from "@/server/api/http";
 
-export const runtime = "edge";
-
 type PublicRouteContext = RouteContext;
 
 export async function GET(_request: Request, context: PublicRouteContext) {

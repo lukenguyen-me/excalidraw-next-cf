@@ -12,7 +12,8 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "import:drawings": "bun scripts/import-drawings.ts"
+    "import:drawings": "bun scripts/import-drawings.ts",
+    "import:drawings:remote-cli": "bun scripts/import-drawings-remote-cli.ts"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "0.18.0",

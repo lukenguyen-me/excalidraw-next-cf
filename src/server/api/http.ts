@@ -33,17 +33,40 @@ export function errorJson(status: number, code: ApiErrorCode, message: string): 
   return json({ error: message, message, code }, { status });
 }
 
-export async function getApiContext(): Promise<ApiContext | Response> {
+export async function getApiBindings(): Promise<ApiBindings> {
   const { env } = await getCloudflareContext({ async: true });
-  const bindings = env as ApiBindings;
 
-  if (!bindings.ACCESS_KEY) {
+  return env as ApiBindings;
+}
+
+export function getAccessKey(bindings: ApiBindings): string | Response {
+  const accessKey = bindings.ACCESS_KEY?.trim();
+
+  if (!accessKey) {
     return errorJson(500, "SERVER_CONFIG_ERROR", "ACCESS_KEY is not configured");
+  }
+
+  return accessKey;
+}
+
+export async function getApiContext(): Promise<ApiContext | Response> {
+  const bindings = await getApiBindings();
+  const accessKey = getAccessKey(bindings);
+
+  if (accessKey instanceof Response) {
+    return accessKey;
   }
 
   return {
     storage: createDrawingStorage(bindings.DB, bindings.SCENES_BUCKET),
-    accessKey: bindings.ACCESS_KEY,
+    accessKey,
+  };
+}
+
+export function getApiContextFromBindings(bindings: ApiBindings, accessKey: string): ApiContext {
+  return {
+    storage: createDrawingStorage(bindings.DB, bindings.SCENES_BUCKET),
+    accessKey,
   };
 }
 
@@ -68,15 +91,16 @@ export function authenticate(request: Request, accessKey: string): Response | nu
 }
 
 export async function requireAuth(request: Request): Promise<ApiContext | Response> {
-  const context = await getApiContext();
+  const bindings = await getApiBindings();
+  const accessKey = getAccessKey(bindings);
 
-  if (context instanceof Response) {
-    return context;
+  if (accessKey instanceof Response) {
+    return accessKey;
   }
 
-  const authError = authenticate(request, context.accessKey);
+  const authError = authenticate(request, accessKey);
 
-  return authError ?? context;
+  return authError ?? getApiContextFromBindings(bindings, accessKey);
 }
 
 export async function readJsonBody(request: Request): Promise<unknown | Response> {

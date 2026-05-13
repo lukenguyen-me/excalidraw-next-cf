@@ -8,8 +8,6 @@ import {
   validateUuid,
 } from "@/server/api/http";
 
-export const runtime = "edge";
-
 type DrawingRouteContext = RouteContext;
 
 async function getId(context: DrawingRouteContext): Promise<string> {

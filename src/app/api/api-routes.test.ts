@@ -13,6 +13,7 @@ import {
   POST as shareDrawing,
 } from "./drawings/[id]/share/route";
 import { GET as getPublicDrawing } from "./public/[token]/route";
+import { authenticate, getAccessKey } from "@/server/api/http";
 
 vi.mock("@opennextjs/cloudflare", async () => {
   const cloudflareTest = await import("cloudflare:test");
@@ -112,6 +113,24 @@ describe("API routes", () => {
     expect(await body(invalidFormat)).toMatchObject({ code: "INVALID_AUTH_FORMAT" });
     expect(invalidKey.status).toBe(401);
     expect(await body(invalidKey)).toMatchObject({ code: "INVALID_ACCESS_KEY" });
+  });
+
+  it("returns 401 for invalid keys on private drawing routes", async () => {
+    const response = await listDrawings(
+      new Request("https://example.com/api/drawings", {
+        headers: { authorization: "Bearer wrong" },
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(await body(response)).toMatchObject({ code: "INVALID_ACCESS_KEY" });
+  });
+
+  it("ignores accidental whitespace around the configured access key", () => {
+    const normalized = getAccessKey({ ...env, ACCESS_KEY: ` ${accessKey}\n` });
+
+    expect(normalized).toBe(accessKey);
+    expect(authenticate(request("/api/auth/validate"), normalized as string)).toBeNull();
   });
 
   it("creates a drawing and rejects invalid create payloads", async () => {

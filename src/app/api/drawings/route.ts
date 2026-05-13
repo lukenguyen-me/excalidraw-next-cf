@@ -8,8 +8,6 @@ import {
   toMetadataResponse,
 } from "@/server/api/http";
 
-export const runtime = "edge";
-
 function validateCreateBody(body: unknown): { name: string; data: Record<string, unknown> } | Response {
   if (!isPlainObject(body)) {
     return errorJson(400, "VALIDATION_ERROR", "Request body must be a JSON object");

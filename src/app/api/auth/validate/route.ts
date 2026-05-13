@@ -1,12 +1,17 @@
-import { json, requireAuth } from "@/server/api/http";
-
-export const runtime = "edge";
+import { authenticate, getAccessKey, getApiBindings, json } from "@/server/api/http";
 
 export async function GET(request: Request) {
-  const context = await requireAuth(request);
+  const bindings = await getApiBindings();
+  const accessKey = getAccessKey(bindings);
 
-  if (context instanceof Response) {
-    return context;
+  if (accessKey instanceof Response) {
+    return accessKey;
+  }
+
+  const authError = authenticate(request, accessKey);
+
+  if (authError) {
+    return authError;
   }
 
   return json({ authenticated: true });

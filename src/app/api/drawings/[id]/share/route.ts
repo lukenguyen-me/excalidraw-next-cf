@@ -1,7 +1,5 @@
 import { errorJson, json, requireAuth, type RouteContext, validateUuid } from "@/server/api/http";
 
-export const runtime = "edge";
-
 type ShareRouteContext = RouteContext;
 
 async function getId(context: ShareRouteContext): Promise<string> {
