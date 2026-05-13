@@ -58,6 +58,35 @@ export function createDrawingMetadataRepository(db: D1Database) {
       return metadata;
     },
 
+    async upsert(metadata: DrawingMetadata): Promise<DrawingMetadata> {
+      await db
+        .prepare(
+          `INSERT INTO drawings (${fields.join(", ")})
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             name = excluded.name,
+             slug = excluded.slug,
+             share_token = excluded.share_token,
+             r2_key = excluded.r2_key,
+             data_bytes = excluded.data_bytes,
+             created_at = excluded.created_at,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(
+          metadata.id,
+          metadata.name,
+          metadata.slug,
+          metadata.share_token,
+          metadata.r2_key,
+          metadata.data_bytes,
+          metadata.created_at,
+          metadata.updated_at,
+        )
+        .run();
+
+      return metadata;
+    },
+
     async list(options: ListDrawingMetadataOptions = {}): Promise<DrawingMetadata[]> {
       const limit = options.limit ?? 100;
       const offset = options.offset ?? 0;
